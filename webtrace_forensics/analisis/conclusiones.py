@@ -1,0 +1,115 @@
+from __future__ import annotations
+
+from collections import Counter
+
+from webtrace_forensics.analisis.datos import Datos
+from webtrace_forensics.modelos import Resumen, Seccion
+
+PRINCIPALES = 10
+NOMBRES = 3
+
+
+def cuenta(total: int, uno: str, varios: str) -> str:
+    return f"{total} {uno if total == 1 else varios}"
+
+
+def sitios(resumen: Resumen) -> list[Seccion]:
+    lineas = [
+        ("", s.dominio, f": {cuenta(s.visitas, 'visita', 'visitas')}")
+        for s in resumen.sitios[:PRINCIPALES] if s.visitas
+    ]
+    return [Seccion("Sitios más visitados", lineas, numerada=True)] if lineas else []
+
+
+def consultas(datos: Datos) -> list[Seccion]:
+    if not datos.busquedas:
+        return []
+    lineas = [(f"Se registran {cuenta(len(datos.busquedas), 'búsqueda', 'búsquedas')}.",)]
+    consulta, veces = Counter(b.consulta for b in datos.busquedas).most_common(1)[0]
+    if veces > 1:
+        lineas.append(("La búsqueda más repetida fue ", f'"{consulta[:120]}"', f" ({veces} veces)."))
+    extremos = []
+    for navegador in sorted({b.navegador for b in datos.busquedas}):
+        fechadas = [b for b in datos.busquedas if b.navegador == navegador and b.us]
+        if fechadas:
+            for rotulo, busqueda in (("primera", fechadas[0]), ("última", fechadas[-1])):
+                extremos.append(
+                    ("", navegador, f', {rotulo} búsqueda: "{busqueda.consulta[:120]}" ({busqueda.fecha})')
+                )
+    secciones = [Seccion("Búsquedas", lineas)]
+    if extremos:
+        secciones.append(Seccion("Primera y última búsqueda por navegador", extremos))
+    return secciones
+
+
+def descargas(datos: Datos, resumen: Resumen) -> list[Seccion]:
+    if not datos.descargas:
+        return []
+    lineas = [(f"Se registran {cuenta(len(datos.descargas), 'descarga', 'descargas')}.",)]
+    principales = [s for s in resumen.sitios if s.visitas][:PRINCIPALES]
+    for puesto, sitio in enumerate(principales, 1):
+        archivos = [d.archivo for d in datos.descargas if d.dominio == sitio.dominio]
+        if not archivos:
+            continue
+        muestra = ", ".join(archivos[:NOMBRES]) + (" y otros" if len(archivos) > NOMBRES else "")
+        verbo = "se descargó" if len(archivos) == 1 else "se descargaron"
+        lineas.append(
+            (
+                "Desde ", sitio.dominio,
+                f" (puesto {puesto} en visitas) {verbo} {cuenta(len(archivos), 'archivo', 'archivos')}: {muestra}.",
+            )
+        )
+    if principales and len(lineas) == 1:
+        lineas.append((f"Ninguna descarga proviene de los {PRINCIPALES} sitios más visitados.",))
+    for descarga in [d for d in datos.descargas if d.aviso != "Sin aviso"][:NOMBRES]:
+        lineas.append(
+            (
+                "El navegador marcó con advertencia el archivo ", descarga.archivo,
+                ", descargado desde ", descarga.dominio or "un origen desconocido", ".",
+            )
+        )
+    return [Seccion("Descargas", lineas)]
+
+
+def cookies(datos: Datos, resumen: Resumen) -> list[Seccion]:
+    if not datos.cookies:
+        return []
+    lineas = [(f"Se encontraron {cuenta(len(datos.cookies), 'cookie', 'cookies')}.",)]
+    if resumen.sitios and resumen.sitios[0].visitas:
+        primero = resumen.sitios[0]
+        lineas.append(
+            (
+                "El sitio más visitado, ", primero.dominio,
+                f", tiene {cuenta(primero.cookies, 'cookie asociada', 'cookies asociadas')}.",
+            )
+        )
+    return [Seccion("Cookies", lineas)]
+
+
+def actividad(resumen: Resumen, zona: str) -> list[Seccion]:
+    lineas = []
+    if resumen.navegadores:
+        navegador, total = max(resumen.navegadores.items(), key=lambda par: par[1])
+        lineas.append(
+            ("El navegador más utilizado fue ", navegador, f", con {cuenta(total, 'visita', 'visitas')}.")
+        )
+    if resumen.dias:
+        dia, conteo = max(resumen.dias.items(), key=lambda par: sum(par[1].values()))
+        lineas += [
+            (f"La actividad va de {resumen.primero} a {resumen.ultimo}.",),
+            ("El día con más actividad fue ", dia, f" ({cuenta(sum(conteo.values()), 'evento', 'eventos')})."),
+            ("La franja horaria de mayor actividad fue ", resumen.pico, f", en la zona horaria {zona}."),
+        ]
+    return [Seccion("Navegador y actividad", lineas)] if lineas else []
+
+
+def concluir(datos: Datos, resumen: Resumen, zona: str) -> list[Seccion]:
+    secciones = [
+        *sitios(resumen),
+        *consultas(datos),
+        *descargas(datos, resumen),
+        *cookies(datos, resumen),
+        *actividad(resumen, zona),
+    ]
+    vacia = Seccion("Sin registros", [("No hay datos de navegación para mostrar.",)])
+    return secciones or [vacia]

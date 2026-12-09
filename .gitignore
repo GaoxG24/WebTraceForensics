@@ -6,7 +6,6 @@ venv/
 *.egg-info/
 dist/
 build/
-.pytest_cache/
 reports_out/
 tmp_forensic_work/
 .DS_Store

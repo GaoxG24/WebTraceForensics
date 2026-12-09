@@ -4,22 +4,28 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "webtrace-forensics"
-version = "1.0.0"
+version = "2.0.0"
 description = "Herramienta especializada de análisis forense digital enfocada en historial de navegación web (Ciberinformática - UTP FISC)."
+requires-python = ">=3.11,<3.14"
 readme = "README.md"
-requires-python = ">=3.11"
 license = { text = "MIT" }
 authors = [
-    { name = "GaoxG24", email = "195970767+GaoxG24@users.noreply.github.com" },
+    { name = "Alan Pino" },
+    { name = "Gabriel Ortega" },
 ]
 dependencies = [
     "PySide6>=6.8",
     "matplotlib>=3.9",
-    "jinja2>=3.1",
-    "weasyprint>=62.0",
     "reportlab>=4.2",
     "pyhindsight>=20260000",
+    "pytsk3>=20260520",
+    "tzdata>=2024.1",
+    "regipy>=6.5",
+    "tzlocal>=5.4",
 ]
+
+[project.urls]
+Repositorio = "https://github.com/GaoxG24/WebTraceForensics"
 
 [project.scripts]
 webtrace-forensics = "webtrace_forensics.main:main"
@@ -27,6 +33,5 @@ webtrace-forensics = "webtrace_forensics.main:main"
 [tool.setuptools.packages.find]
 include = ["webtrace_forensics*"]
 
-[tool.pytest.ini_options]
-testpaths = ["tests"]
-pythonpath = ["."]
+[tool.setuptools.package-data]
+webtrace_forensics = ["gui/qss/*.qss", "gui/img/*.svg", "img/*.png"]

@@ -1,0 +1,93 @@
+from __future__ import annotations
+
+import re
+from pathlib import Path
+
+DESCONOCIDO = "Chromium / Desconocido"
+OBJETIVOS = {
+    "history": "Historial",
+    "cookies": "Cookies",
+    "places.sqlite": "Historial (Firefox)",
+    "cookies.sqlite": "Cookies (Firefox)",
+}
+ANEXOS = ("-wal", "-journal")
+NAVEGADORES = (
+    (
+        "Microsoft Edge",
+        {"edge", "edge beta", "edge dev", "edge sxs", "microsoft-edge", "microsoft edge", "com.microsoft.emmx"},
+    ),
+    ("Brave", {"brave", "brave-browser", "bravesoftware", "com.brave.browser"}),
+    ("Opera", {"opera", "opera software", "opera stable", "opera gx stable", "com.opera.browser"}),
+    ("Vivaldi", {"vivaldi"}),
+    ("Mozilla Firefox", {"firefox", "mozilla", ".mozilla", "org.mozilla.firefox"}),
+    ("Google Chrome", {"chrome", "chrome beta", "google-chrome", "chromium", "com.android.chrome"}),
+)
+AJENOS = {"public", "default", "all users", "default user"}
+
+
+def partes(ruta: str) -> list[str]:
+    return [parte for parte in str(ruta).replace("\\", "/").split("/") if parte]
+
+
+def tipo(nombre: str) -> str | None:
+    bajo = nombre.lower()
+    for anexo in ANEXOS:
+        if bajo.endswith(anexo) and bajo[: -len(anexo)] in OBJETIVOS:
+            return f"{OBJETIVOS[bajo[: -len(anexo)]]} ({anexo[1:].upper()})"
+    return OBJETIVOS.get(bajo)
+
+
+def navegador(ruta: str) -> str:
+    segmentos = {p.lower() for p in partes(ruta)}
+    for nombre, claves in NAVEGADORES:
+        if segmentos & claves:
+            return nombre
+    final = partes(ruta)[-1].lower() if partes(ruta) else ""
+    return "Mozilla Firefox" if ".sqlite" in final else DESCONOCIDO
+
+
+def perfil(ruta: str) -> str:
+    segmentos = partes(ruta)
+    for indice, segmento in enumerate(segmentos[:-1]):
+        if re.fullmatch(r"default|profile \d+|guest profile", segmento, re.IGNORECASE):
+            return segmento
+        if segmento.lower() == "profiles" and indice + 2 < len(segmentos):
+            return segmentos[indice + 1]
+    if len(segmentos) > 1 and ".sqlite" in segmentos[-1].lower():
+        return segmentos[-2]
+    return "Default"
+
+
+def usuario(ruta: str) -> str:
+    segmentos = partes(ruta)
+    for indice, segmento in enumerate(segmentos[:-1]):
+        if segmento.lower() in ("users", "home") and segmentos[indice + 1].lower() not in AJENOS:
+            return segmentos[indice + 1]
+    return ""
+
+
+def sistema(lista: list[str]) -> str:
+    texto = "\n".join("/" + "/".join(partes(r)) + "/" for r in lista).lower()
+    if "/data/com.android." in texto:
+        return "Android"
+    if "/library/application support/" in texto:
+        return "macOS"
+    if "/appdata/" in texto or "/windows/system32/" in texto:
+        return "Windows"
+    if any(marca in texto for marca in ("/.config/", "/.mozilla/", "/etc/os-release/", "/etc/passwd/")):
+        return "Linux"
+    if "/users/" in texto:
+        return "Windows"
+    return "Linux" if "/home/" in texto else "No determinado"
+
+
+def segura(relativa: str) -> Path:
+    limpias = []
+    for parte in partes(relativa):
+        parte = re.sub(r'[<>:"|?*\x00-\x1f]', "_", parte).rstrip(". ")
+        if not parte:
+            continue
+        if re.fullmatch(r"(con|prn|aux|nul|com\d|lpt\d)(\..*)?", parte, re.IGNORECASE):
+            parte = f"_{parte}"
+        limpias.append(parte)
+    return Path(*limpias) if limpias else Path("_")
