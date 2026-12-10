@@ -25,7 +25,7 @@ from webtrace_forensics.informe.estilo import (
     vinetas,
 )
 from webtrace_forensics.informe.plantilla import LOGO, PROGRAMA, Documento
-from webtrace_forensics.modelos import Resultado
+from webtrace_forensics.modelos import PRESENTE, Resultado
 
 SITIOS = 25
 
@@ -108,6 +108,16 @@ def integridad(res: Resultado) -> list:
     cuerpo = [
         *titular("3. Validación de integridad", espacio=65),
         parrafo(f"Resultado de la verificación de la imagen original: {original.estado}. {original.nota.rstrip('.')}."),
+        *(
+            [parrafo("La imagen está en formato E01: las huellas corresponden al contenido del disco que almacena, no al archivo E01.")]
+            if original.nota.startswith("Contenido") or original.ruta.lower().endswith(".e01")
+            else []
+        ),
+        parrafo(
+            f"Hash de adquisición registrado: {original.declarado}. {original.coincidencia}."
+            if original.declarado
+            else "No se indicó un hash de adquisición para compararlo con el de la imagen."
+        ),
         Spacer(1, 2 * mm),
     ]
     for huella in res.hashes:
@@ -158,6 +168,36 @@ def resultados(res: Resultado) -> list:
         ),
         *titular("6.3 Cookies por categoría", APARTADO, 35),
         tabla(["Categoría", "Cantidad"], [[k, v] for k, v in Counter(c.categoria for c in res.cookies).items()], [3, 1]),
+        *titular("6.4 Autocompletado de formularios", APARTADO, 35),
+        nota(len(res.autocompletado)),
+        tabla(
+            ["Última vez", "Navegador", "Campo", "Valor", "Veces", "Condición"],
+            [
+                [a.ultima, a.navegador, a.campo, a.valor, a.veces, a.condicion]
+                for a in res.autocompletado[-textos.FILAS:]
+            ],
+            [5, 4, 4, 6, 2, 4],
+        ),
+        *titular("6.5 Extensiones instaladas", APARTADO, 35),
+        tabla(
+            ["Nombre", "Versión", "Instalada", "Estado", "Navegador", "Condición"],
+            [[e.nombre, e.version, e.instalada, e.activa, e.navegador, e.condicion] for e in res.extensiones],
+            [7, 2, 5, 3, 4, 4],
+        ),
+    ]
+
+
+def eliminados(res: Resultado) -> list[list]:
+    grupos = (
+        ("Visita", res.visitas, lambda r: r.url),
+        ("Búsqueda", res.busquedas, lambda r: r.consulta),
+        ("Descarga", res.descargas, lambda r: f"{r.archivo} ({r.url})"),
+    )
+    return [
+        [r.fecha, tipo, r.navegador, describir(r), r.condicion]
+        for tipo, lista, describir in grupos
+        for r in lista
+        if r.condicion != PRESENTE
     ]
 
 
@@ -180,6 +220,17 @@ def hallazgos(res: Resultado) -> list:
             ["Fecha", "Archivo", "Sitio", "Aviso"],
             [[d.fecha, d.archivo, d.dominio, d.aviso] for d in advertidas],
             [3, 4, 4, 3],
+        ),
+        *titular("7.3 Registros eliminados o recuperados", APARTADO, 35),
+        parrafo(
+            "Registros que provienen de archivos eliminados del sistema de archivos o que se recuperaron del "
+            "espacio libre de las bases de datos. Un registro recuperado conserva solo parte de sus datos y su fecha "
+            "debe contrastarse."
+        ),
+        tabla(
+            ["Fecha", "Tipo", "Navegador", "Detalle", "Condición"],
+            eliminados(res)[-textos.FILAS:],
+            [4, 2, 3, 10, 4],
         ),
     ]
 
@@ -225,15 +276,36 @@ def anexos(res: Resultado) -> list:
             ],
             [5, 3, 4, 6, 4, 8],
         ),
-        *titular("10.2 Artefactos extraídos", APARTADO, 35),
+        *titular("10.2 Cookies con su valor almacenado", APARTADO, 35),
+        parrafo(
+            "Los valores se muestran tal como están en la base de datos. Los valores cifrados se muestran en "
+            "hexadecimal y no se descifran."
+        ),
+        nota(len(res.cookies)),
+        tabla(
+            ["Host", "Nombre", "Valor", "Almacenamiento", "Navegador", "Condición"],
+            [
+                [c.host, c.nombre, c.valor, c.almacenamiento, c.navegador, c.condicion]
+                for c in res.cookies[-textos.FILAS:]
+            ],
+            [5, 4, 9, 4, 3, 3],
+            (2,),
+        ),
+        *titular("10.3 Artefactos extraídos", APARTADO, 35),
         tabla(
             ["Navegador", "Usuario", "Artefacto", "Inodo", "Ruta en la imagen"],
             [[a.navegador, a.usuario, a.tipo, a.inodo, a.origen] for a in ev.artefactos],
             [6, 4, 6, 3, 13],
         ),
-        *titular("10.3 Bitácora técnica", APARTADO, 35),
+        *titular("10.4 Bitácora técnica", APARTADO, 35),
         parrafo(textos.BITACORA),
         *(vinetas((linea,) for linea in ev.bitacora) or [parrafo("Sin incidencias.")]),
+        *titular("10.5 Registro de auditoría", APARTADO, 35),
+        parrafo(
+            f"Acciones realizadas con la herramienta durante la sesión de análisis del investigador "
+            f"{res.caso.investigador}. Las horas están en UTC."
+        ),
+        tabla(["Momento (UTC)", "Acción"], [list(entrada) for entrada in res.auditoria], [3, 10]),
     ]
 
 

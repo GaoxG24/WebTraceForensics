@@ -3,7 +3,7 @@ from __future__ import annotations
 from collections import Counter
 
 from webtrace_forensics.analisis.datos import Datos
-from webtrace_forensics.modelos import Resumen, Seccion
+from webtrace_forensics.modelos import BORRADO, RECUPERADO, Resumen, Seccion
 
 PRINCIPALES = 10
 NOMBRES = 3
@@ -86,6 +86,58 @@ def cookies(datos: Datos, resumen: Resumen) -> list[Seccion]:
     return [Seccion("Cookies", lineas)]
 
 
+def eliminados(datos: Datos) -> list[Seccion]:
+    recuperados = [v for v in datos.visitas if v.condicion == RECUPERADO]
+    borrados = sum(
+        1
+        for lista in (
+            datos.visitas, datos.busquedas, datos.descargas, datos.cookies, datos.autocompletado,
+            datos.extensiones,
+        )
+        for registro in lista
+        if registro.condicion == BORRADO
+    )
+    lineas = []
+    if recuperados:
+        lineas.append(
+            (
+                f"Se recuperaron {cuenta(len(recuperados), 'registro', 'registros')} de historial del espacio "
+                "libre de las bases de datos. Son registros que el navegador eliminó o reemplazó; la fecha, "
+                "cuando se pudo leer, corresponde a su última visita registrada y debe contrastarse.",
+            )
+        )
+        for visita in recuperados[-NOMBRES:]:
+            lineas.append(("Por ejemplo, ", visita.dominio or visita.url, f" ({visita.fecha})."))
+    if borrados:
+        lineas.append(
+            (
+                f"{cuenta(borrados, 'registro proviene', 'registros provienen')} de archivos de navegador "
+                "eliminados del sistema de archivos que aún se podían leer.",
+            )
+        )
+    return [Seccion("Registros eliminados o recuperados", lineas)] if lineas else []
+
+
+def formularios(datos: Datos) -> list[Seccion]:
+    if not datos.autocompletado:
+        return []
+    lineas = [(f"Se encontraron {cuenta(len(datos.autocompletado), 'entrada', 'entradas')} de autocompletado.",)]
+    for entrada in sorted(datos.autocompletado, key=lambda a: -a.veces)[:NOMBRES]:
+        lineas.append(
+            ("El campo ", entrada.campo, f" se usó {cuenta(entrada.veces, 'vez', 'veces')} con el valor \"{entrada.valor[:80]}\".")
+        )
+    return [Seccion("Autocompletado de formularios", lineas)]
+
+
+def extensiones(datos: Datos) -> list[Seccion]:
+    if not datos.extensiones:
+        return []
+    lineas = [(f"Se encontraron {cuenta(len(datos.extensiones), 'extensión', 'extensiones')} instaladas.",)]
+    for extension in datos.extensiones[:PRINCIPALES]:
+        lineas.append(("", extension.nombre, f" ({extension.navegador}, {extension.activa.lower()})."))
+    return [Seccion("Extensiones de los navegadores", lineas)]
+
+
 def actividad(resumen: Resumen, zona: str) -> list[Seccion]:
     lineas = []
     if resumen.navegadores:
@@ -109,6 +161,9 @@ def concluir(datos: Datos, resumen: Resumen, zona: str) -> list[Seccion]:
         *consultas(datos),
         *descargas(datos, resumen),
         *cookies(datos, resumen),
+        *eliminados(datos),
+        *formularios(datos),
+        *extensiones(datos),
         *actividad(resumen, zona),
     ]
     vacia = Seccion("Sin registros", [("No hay datos de navegación para mostrar.",)])

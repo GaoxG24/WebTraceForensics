@@ -42,6 +42,16 @@ def webkit(valor: object) -> int:
     return acotar(numero - DESFASE)
 
 
+COCOA = 978_307_200
+
+
+def cocoa(valor: object) -> int:
+    try:
+        return acotar(int((float(valor or 0) + COCOA) * 1_000_000))
+    except (TypeError, ValueError, OverflowError):
+        return 0
+
+
 def desde(momento: datetime) -> int:
     if momento.tzinfo is None:
         momento = momento.replace(tzinfo=timezone.utc)

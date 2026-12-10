@@ -6,7 +6,7 @@ from webtrace_forensics.analisis import busquedas, conclusiones, cronologia, fec
 from webtrace_forensics.analisis.datos import Datos
 from webtrace_forensics.modelos import Cookie, Resultado
 
-TIPOS = ("Visitas", "Búsquedas", "Descargas", "Cookies")
+TIPOS = ("Visitas", "Búsquedas", "Descargas", "Cookies", "Autocompletado", "Extensiones")
 
 
 @dataclass
@@ -46,7 +46,12 @@ def momento(cookie: Cookie) -> int:
 
 
 def total(res: Resultado) -> int:
-    return len(res.visitas) + len(res.busquedas) + len(res.descargas) + len(res.cookies)
+    return sum(
+        len(lista)
+        for lista in (
+            res.visitas, res.busquedas, res.descargas, res.cookies, res.autocompletado, res.extensiones
+        )
+    )
 
 
 def aplicar(res: Resultado, criterio: Criterio) -> Resultado:
@@ -96,8 +101,16 @@ def aplicar(res: Resultado, criterio: Criterio) -> Resultado:
             c for c in res.cookies
             if pasa(
                 "Cookies", c, momento(c), bool(criterio.sitio) and relacion.afin(c.host, criterio.sitio),
-                c.host, c.nombre, c.categoria,
+                c.host, c.nombre, c.categoria, c.valor,
             )
+        ],
+        autocompletado=[
+            a for a in res.autocompletado
+            if pasa("Autocompletado", a, a.us, False, a.campo, a.valor)
+        ],
+        extensiones=[
+            e for e in res.extensiones
+            if pasa("Extensiones", e, e.us, False, e.nombre, e.id)
         ],
     )
     eventos, resumen = cronologia.resumir(datos, zona)
@@ -107,6 +120,8 @@ def aplicar(res: Resultado, criterio: Criterio) -> Resultado:
         busquedas=datos.busquedas,
         descargas=datos.descargas,
         cookies=datos.cookies,
+        autocompletado=datos.autocompletado,
+        extensiones=datos.extensiones,
         cronologia=eventos,
         resumen=resumen,
         conclusiones=conclusiones.concluir(datos, resumen, res.evidencia.zona_texto),

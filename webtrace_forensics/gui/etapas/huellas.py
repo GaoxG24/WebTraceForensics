@@ -21,6 +21,10 @@ class EtapaHuellas(QWidget):
             campo.setReadOnly(True)
             formulario.addRow(nombre, campo)
             self.campos.append(campo)
+        self.declarado = QLineEdit()
+        formulario.addRow("Hash de adquisición (opcional)", self.declarado)
+        self.resultado = piezas.rotulo("", "Tenue")
+        formulario.addRow("", self.resultado)
         caja.addLayout(formulario)
         self.hueco = QVBoxLayout()
         caja.addLayout(self.hueco)
@@ -31,9 +35,21 @@ class EtapaHuellas(QWidget):
     def limpiar(self) -> None:
         for campo in self.campos:
             campo.clear()
+        self.declarado.clear()
+        self.resultado.setText("")
+        self.bloquear(False)
+
+    def bloquear(self, cerrado: bool) -> None:
+        self.declarado.setReadOnly(cerrado)
+
+    def texto(self) -> str:
+        return self.declarado.text().strip()
 
     def mostrar(self, huella: Hash) -> None:
         valores = (huella.archivo, f"{huella.tamano:,} bytes", huella.md5, huella.sha1, huella.sha256)
         for campo, valor in zip(self.campos, valores):
             campo.setText(valor)
             campo.setCursorPosition(0)
+        if huella.declarado:
+            self.declarado.setText(huella.declarado)
+        self.resultado.setText(huella.coincidencia)

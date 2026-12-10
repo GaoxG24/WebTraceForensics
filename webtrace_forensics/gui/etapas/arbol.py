@@ -27,7 +27,7 @@ from webtrace_forensics.nucleo.caso import archivo
 ORIGEN = ["Navegador", "Usuario", "Perfil"]
 ARCHIVOS = "Archivos extraídos"
 CRONOLOGIA = "Cronología"
-CATEGORIAS = (CRONOLOGIA, "Historial", "Búsquedas", "Descargas", "Cookies")
+CATEGORIAS = (CRONOLOGIA, "Historial", "Búsquedas", "Descargas", "Cookies", "Autocompletado", "Extensiones")
 
 
 def si(valor: bool) -> str:
@@ -40,36 +40,57 @@ def origen(registro) -> list[str]:
 
 TABLAS = {
     CRONOLOGIA: (
-        ["Fecha", "Tipo", "Sitio", "Motor", "Resumen", "Detalle", *ORIGEN],
-        lambda e: [e.fecha, e.tipo, e.dominio, e.motor, e.resumen, e.detalle, *origen(e)],
+        ["Fecha", "Tipo", "Sitio", "Motor", "Resumen", "Detalle", "Condición", *ORIGEN],
+        lambda e: [e.fecha, e.tipo, e.dominio, e.motor, e.resumen, e.detalle, e.condicion, *origen(e)],
     ),
     "Historial": (
-        ["Fecha", "Título", "URL", "Sitio", "Visitas", "Transición", *ORIGEN],
-        lambda v: [v.fecha, v.titulo, v.url, v.dominio, v.veces, v.transicion, *origen(v)],
+        ["Fecha", "Título", "URL", "Sitio", "Visitas", "Transición", "Condición", *ORIGEN],
+        lambda v: [v.fecha, v.titulo, v.url, v.dominio, v.veces, v.transicion, v.condicion, *origen(v)],
     ),
     "Búsquedas": (
-        ["Fecha", "Motor", "Consulta", "URL", *ORIGEN],
-        lambda b: [b.fecha, b.motor, b.consulta, b.url, *origen(b)],
+        ["Fecha", "Motor", "Consulta", "URL", "Condición", *ORIGEN],
+        lambda b: [b.fecha, b.motor, b.consulta, b.url, b.condicion, *origen(b)],
     ),
     "Descargas": (
-        ["Fecha", "Archivo", "Sitio", "Bytes", "Estado", "Abierta", "Aviso del navegador", "URL", "Destino", *ORIGEN],
-        lambda d: [d.fecha, d.archivo, d.dominio, d.tamano, d.estado, d.abierta, d.aviso, d.url, d.destino, *origen(d)],
+        [
+            "Fecha", "Archivo", "Sitio", "Bytes", "Estado", "Abierta", "Aviso del navegador", "URL", "Destino",
+            "Condición", *ORIGEN,
+        ],
+        lambda d: [
+            d.fecha, d.archivo, d.dominio, d.tamano, d.estado, d.abierta, d.aviso, d.url, d.destino,
+            d.condicion, *origen(d),
+        ],
     ),
     "Cookies": (
-        ["Host", "Nombre", "Ruta", "Categoría", "Secure", "HttpOnly", "Creada", "Último acceso", "Expira", *ORIGEN],
-        lambda c: [c.host, c.nombre, c.ruta, c.categoria, si(c.segura), si(c.httponly), c.creada, c.acceso, c.expira, *origen(c)],
+        [
+            "Host", "Nombre", "Valor", "Almacenamiento", "Ruta", "Categoría", "Secure", "HttpOnly", "Creada",
+            "Último acceso", "Expira", "Condición", *ORIGEN,
+        ],
+        lambda c: [
+            c.host, c.nombre, c.valor, c.almacenamiento, c.ruta, c.categoria, si(c.segura), si(c.httponly),
+            c.creada, c.acceso, c.expira, c.condicion, *origen(c),
+        ],
+    ),
+    "Autocompletado": (
+        ["Última vez", "Primera vez", "Campo", "Valor", "Veces", "Condición", *ORIGEN],
+        lambda a: [a.ultima, a.primera, a.campo, a.valor, a.veces, a.condicion, *origen(a)],
+    ),
+    "Extensiones": (
+        ["Nombre", "Identificador", "Versión", "Instalada", "Estado", "Condición", *ORIGEN],
+        lambda e: [e.nombre, e.id, e.version, e.instalada, e.activa, e.condicion, *origen(e)],
     ),
     ARCHIVOS: (
         [*ORIGEN, "Artefacto", "Partición", "Inodo", "Bytes", "Ruta en la imagen", "SHA-256"],
-        lambda par: [*origen(par[0]), par[0].tipo, par[0].particion, par[0].inodo, par[0].tamano, par[0].origen, par[1].sha256],
+        lambda a: [*origen(a), a.tipo, a.particion, a.inodo, a.tamano, a.origen, a.sha256],
     ),
 }
 
 
 class EtapaArbol(QWidget):
-    def __init__(self, estado: Callable[[str], None]) -> None:
+    def __init__(self, estado: Callable[[str], None], anotar: Callable[[str], None]) -> None:
         super().__init__()
         self.estado = estado
+        self.anotar = anotar
         self.resultado: Resultado | None = None
         self.nodos: list[tuple[str, list]] = []
         self.categoria = ""
@@ -155,14 +176,22 @@ class EtapaArbol(QWidget):
     def mostrar(self, res: Resultado) -> None:
         self.limpiar()
         self.resultado = res
-        listas = dict(zip(CATEGORIAS, (res.cronologia, res.visitas, res.busquedas, res.descargas, res.cookies)))
-        pares = list(zip(res.evidencia.artefactos, res.hashes[1:]))
+        listas = dict(
+            zip(
+                CATEGORIAS,
+                (
+                    res.cronologia, res.visitas, res.busquedas, res.descargas, res.cookies,
+                    res.autocompletado, res.extensiones,
+                ),
+            )
+        )
+        pares = list(res.evidencia.artefactos)
         perfiles: dict[tuple, dict[str, list]] = defaultdict(lambda: defaultdict(list))
         for categoria, registros in listas.items():
             for registro in registros:
                 perfiles[tuple(origen(registro))][categoria].append(registro)
-        for par in pares:
-            perfiles[tuple(origen(par[0]))][ARCHIVOS].append(par)
+        for art in pares:
+            perfiles[tuple(origen(art))][ARCHIVOS].append(art)
 
         invisible = self.arbol.invisibleRootItem()
         imagen_raiz = self.nodo(invisible, res.evidencia.nombre, ARCHIVOS, pares, False)
@@ -242,6 +271,7 @@ class EtapaArbol(QWidget):
         except (OSError, RuntimeError) as error:
             QMessageBox.warning(self, "Exportar", f"No se pudo exportar: {error}")
             return
+        self.anotar(f"Exportación CSV de {self.categoria}: {ruta.name}, {len(self.filas)} registro(s).")
         self.estado(f"Exportado: {ruta.name}")
 
     def recuperar(self) -> None:
@@ -249,11 +279,12 @@ class EtapaArbol(QWidget):
         if not self.resultado or not campos:
             return
         buscado = (campos.get("Partición"), campos.get("Inodo"), campos.get("Ruta en la imagen"))
-        pares = zip(self.resultado.evidencia.artefactos, self.resultado.hashes[1:])
-        par = next((p for p in pares if (str(p[0].particion), p[0].inodo, p[0].origen) == buscado), None)
-        if not par:
+        art = next(
+            (a for a in self.resultado.evidencia.artefactos if (str(a.particion), a.inodo, a.origen) == buscado),
+            None,
+        )
+        if not art:
             return
-        art, huella = par
         sugerido = str(rutas.segura(rutas.partes(art.origen)[-1]))
         ruta = self.destino("Exportar archivo original", sugerido, "Todos los archivos (*)")
         if not ruta:
@@ -263,7 +294,8 @@ class EtapaArbol(QWidget):
         except (OSError, RuntimeError, ValueError) as error:
             QMessageBox.warning(self, "Exportar", f"No se pudo extraer el archivo: {error}")
             return
-        if nueva.sha256 != huella.sha256:
+        if nueva.sha256 != art.sha256:
             QMessageBox.warning(self, "Integridad", "El SHA-256 del archivo exportado no coincide con el del análisis.")
             return
+        self.anotar(f"Archivo original exportado: {ruta.name}. SHA-256: {nueva.sha256}, igual al del análisis.")
         self.estado(f"Exportado {ruta.name}: SHA-256 verificado.")

@@ -4,7 +4,12 @@ from collections import Counter, defaultdict
 
 from webtrace_forensics.analisis import busquedas, fechas, relacion
 from webtrace_forensics.analisis.datos import Datos
-from webtrace_forensics.modelos import Evento, Resumen, Sitio
+from webtrace_forensics.modelos import PRESENTE, Evento, Resumen, Sitio
+
+
+def marca(condicion: str) -> str:
+    return "" if condicion == PRESENTE else f" [{condicion}]"
+
 
 def resumir(datos: Datos, zona: str) -> tuple[list[Evento], Resumen]:
     eventos: list[Evento] = []
@@ -28,8 +33,8 @@ def resumir(datos: Datos, zona: str) -> tuple[list[Evento], Resumen]:
                 momentos[v.dominio].append(v.us)
         eventos.append(
             Evento(
-                v.fecha, v.us, "Visita", v.navegador, v.dominio or "-", v.titulo, f"{v.url} [{v.transicion}]",
-                usuario=v.usuario, perfil=v.perfil,
+                v.fecha, v.us, "Visita", v.navegador, v.dominio or "-", v.titulo, f"{v.url} [{v.transicion}]{marca(v.condicion)}",
+                usuario=v.usuario, perfil=v.perfil, condicion=v.condicion,
             )
         )
     for b in datos.busquedas:
@@ -37,7 +42,7 @@ def resumir(datos: Datos, zona: str) -> tuple[list[Evento], Resumen]:
         eventos.append(
             Evento(
                 b.fecha, b.us, "Búsqueda", b.navegador, busquedas.dominio(b.url) or "-", f'"{b.consulta}"',
-                b.url, b.motor, b.usuario, b.perfil,
+                b.url, b.motor, b.usuario, b.perfil, b.condicion,
             )
         )
     for d in datos.descargas:
@@ -45,7 +50,8 @@ def resumir(datos: Datos, zona: str) -> tuple[list[Evento], Resumen]:
         eventos.append(
             Evento(
                 d.fecha, d.us, "Descarga", d.navegador, d.dominio or "-",
-                f"{d.archivo} ({d.estado})", f"{d.url} -> {d.destino}", usuario=d.usuario, perfil=d.perfil,
+                f"{d.archivo} ({d.estado})", f"{d.url} -> {d.destino}{marca(d.condicion)}", usuario=d.usuario,
+                perfil=d.perfil, condicion=d.condicion,
             )
         )
     eventos.sort(key=lambda e: e.us)

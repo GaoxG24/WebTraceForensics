@@ -3,6 +3,11 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 
+PRESENTE = "Presente"
+BORRADO = "Archivo eliminado"
+RECUPERADO = "Recuperado del espacio libre"
+
+
 def ahora() -> str:
     return datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
 
@@ -30,6 +35,8 @@ class Hash:
     estado: str = "Registrado"
     nota: str = ""
     momento: str = field(default_factory=ahora)
+    declarado: str = ""
+    coincidencia: str = ""
 
 
 @dataclass
@@ -43,6 +50,7 @@ class Artefacto:
     inodo: str = ""
     tamano: int = 0
     particion: int = 0
+    sha256: str = ""
 
 
 @dataclass
@@ -77,6 +85,7 @@ class Visita:
     escritas: int = 0
     transicion: str = "link"
     fuente: str = "SQLite"
+    condicion: str = PRESENTE
 
 
 @dataclass
@@ -89,6 +98,7 @@ class Busqueda:
     consulta: str
     url: str
     usuario: str = ""
+    condicion: str = PRESENTE
 
 
 @dataclass
@@ -106,6 +116,7 @@ class Descarga:
     aviso: str = "Sin aviso"
     usuario: str = ""
     abierta: str = ""
+    condicion: str = PRESENTE
 
 
 @dataclass
@@ -122,6 +133,37 @@ class Cookie:
     httponly: bool
     categoria: str
     usuario: str = ""
+    valor: str = ""
+    almacenamiento: str = "Texto"
+    condicion: str = PRESENTE
+
+
+@dataclass
+class Autocompletado:
+    campo: str
+    valor: str
+    veces: int
+    primera: str
+    ultima: str
+    us: int
+    navegador: str
+    perfil: str
+    usuario: str = ""
+    condicion: str = PRESENTE
+
+
+@dataclass
+class Extension:
+    nombre: str
+    id: str
+    version: str
+    instalada: str
+    us: int
+    activa: str
+    navegador: str
+    perfil: str
+    usuario: str = ""
+    condicion: str = PRESENTE
 
 
 @dataclass
@@ -136,6 +178,7 @@ class Evento:
     motor: str = ""
     usuario: str = ""
     perfil: str = ""
+    condicion: str = PRESENTE
 
 
 @dataclass
@@ -183,6 +226,9 @@ class Resultado:
     busquedas: list[Busqueda] = field(default_factory=list)
     descargas: list[Descarga] = field(default_factory=list)
     cookies: list[Cookie] = field(default_factory=list)
+    autocompletado: list[Autocompletado] = field(default_factory=list)
+    extensiones: list[Extension] = field(default_factory=list)
+    auditoria: list[tuple[str, str]] = field(default_factory=list)
     cronologia: list[Evento] = field(default_factory=list)
     resumen: Resumen = field(default_factory=Resumen)
     herramientas: list[str] = field(default_factory=list)

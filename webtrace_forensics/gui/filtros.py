@@ -85,7 +85,7 @@ class Filtros(QFrame):
 
     def preparar(self, res: Resultado) -> None:
         self.resultado = res
-        momentos = [r.us for r in (*res.visitas, *res.busquedas, *res.descargas)]
+        momentos = [r.us for r in (*res.visitas, *res.busquedas, *res.descargas, *res.autocompletado)]
         momentos += [filtro.momento(c) for c in res.cookies]
         validos = [us for us in momentos if us]
         hoy = QDate.currentDate()
@@ -95,7 +95,7 @@ class Filtros(QFrame):
             self.limites = tuple(QDate(m.year, m.month, m.day) for m in (locales[0], locales[-1]))
         meses = {(m.year, m.month) for m in locales}
 
-        registros = (*res.visitas, *res.busquedas, *res.descargas, *res.cookies)
+        registros = (*res.visitas, *res.busquedas, *res.descargas, *res.cookies, *res.autocompletado, *res.extensiones)
         sitios = Counter(v.dominio for v in res.visitas if v.dominio)
         sitios.update({d.dominio: 0 for d in res.descargas if d.dominio})
         for campo, primero, opciones in (
@@ -116,7 +116,11 @@ class Filtros(QFrame):
     def perfilar(self) -> None:
         elegido = self.navegador.currentData()
         res = self.resultado
-        registros = (*res.visitas, *res.busquedas, *res.descargas, *res.cookies) if res else ()
+        registros = (
+            (*res.visitas, *res.busquedas, *res.descargas, *res.cookies, *res.autocompletado, *res.extensiones)
+            if res
+            else ()
+        )
         nombres = sorted({filtro.nombrar(r) for r in registros if not elegido or r.navegador == elegido})
         self.perfil.blockSignals(True)
         self.perfil.clear()

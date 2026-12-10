@@ -1,1 +1,19 @@
-eaded877d698a0dd91bd05ce9b16d4b0a46542aa24f4417f8808a85212993ad1  evidencia_prueba.dd
+Hashes de las imágenes del repositorio y de la imagen del NIST usada en el caso CASO-2026-014.
+
+Archivo del repositorio (SHA-256 del archivo):
+90de52eab396f19fd0dbc34e5a496f9db42203d5ff304ae92cfd73fb32333860  imagen_navegacion.E01
+
+Contenido del disco de imagen_navegacion.E01 (lo que muestra la etapa 3 de la herramienta):
+MD5      c0837b474af7b271ad01b81f7d14acf2
+SHA-1    6061b3e3563a86108d2d9c3465e4d6c5a7e3b76f
+SHA-256  2fa8f935aa47b73fd5952bba10daed1e317c4a2fc81ebf230d0c54357ed14d6f
+
+Imagen del NIST cfreds_2015_data_leakage_pc.dd (20 GB, no está en el repositorio):
+MD5      a49d1254c873808c58e6f1bcd60b5bde
+SHA-1    afe5c9ab487bd47a8a9856b1371c2384d44fd785
+SHA-256  026c143638295db1fbfa598c5b35bcac4860ba73ec5da1cc87b67afd598be4e2
+
+Partes comprimidas publicadas por el NIST (SHA-1 de su página de hashes):
+f07632faa66a47088deb07bdb45cc568e4bf650b  cfreds_2015_data_leakage_pc.7z.001
+5dee46abf6fa833268e5ae199a13854ccf42689b  cfreds_2015_data_leakage_pc.7z.002
+1687686f819092e05047f195f102d8fa0c38ed66  cfreds_2015_data_leakage_pc.7z.003

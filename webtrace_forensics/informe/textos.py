@@ -6,11 +6,13 @@ OBJETO = (
 )
 
 ALCANCE = (
-    "Se analizan el historial, las búsquedas, las descargas y los datos descriptivos de las cookies de los "
-    "navegadores basados en Chromium y de Firefox presentes en la imagen.",
-    "No se descifran contraseñas ni se leen los valores de las cookies.",
-    "No se aplica recuperación por tallado de datos. Los archivos eliminados solo se extraen si el sistema de "
-    "archivos aún conserva su entrada.",
+    "Se analizan el historial, las búsquedas, las descargas, las cookies, el autocompletado de formularios y las "
+    "extensiones de los navegadores basados en Chromium, de Firefox y de Safari presentes en la imagen.",
+    "Los valores de las cookies se muestran tal como están almacenados. Los valores cifrados se muestran en "
+    "hexadecimal y no se descifran. No se descifran contraseñas.",
+    "Los registros eliminados se buscan en el espacio libre de las bases SQLite, en sus archivos WAL y journal y "
+    "en los archivos eliminados cuyo sistema de archivos aún conserva la entrada. Un registro recuperado del "
+    "espacio libre es parcial: conserva la URL, el título y la última visita, y se marca como recuperado.",
     "Un registro de navegación acredita la actividad de un perfil del navegador; por sí solo no identifica a la "
     "persona que la realizó.",
 )
@@ -27,8 +29,8 @@ METODOLOGIA = (
     ),
     (
         "Análisis",
-        "Lectura de las bases SQLite de Chromium y Firefox, incluidos sus archivos WAL y journal, "
-        "contrastada con pyhindsight.",
+        "Lectura de las bases SQLite de Chromium, Firefox y Safari, incluidos sus archivos WAL y journal, "
+        "recuperación de registros eliminados y contraste del historial de Chromium con pyhindsight.",
     ),
     (
         "Correlación",
@@ -47,8 +49,8 @@ REFERENCIA = (
 )
 
 BITACORA = (
-    "Registro del procesamiento: incidencias de lectura de la imagen y contraste de resultados con una "
-    "segunda herramienta."
+    "Registro del procesamiento: incidencias de lectura de la imagen, recuperación de registros eliminados y "
+    "contraste de resultados con una segunda herramienta."
 )
 
 FIGURAS = {

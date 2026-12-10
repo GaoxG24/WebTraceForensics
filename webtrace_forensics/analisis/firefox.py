@@ -75,7 +75,7 @@ def descargas(art: Artefacto, datos: Datos, con) -> None:
 
 def cookies(art: Artefacto, datos: Datos) -> None:
     columnas = (
-        "host", "name", "path", "creationTime", "lastAccessed", "expiry", "isSecure", "isHttpOnly",
+        "host", "name", "path", "creationTime", "lastAccessed", "expiry", "isSecure", "isHttpOnly", "value",
     )
     with lector.abrir(Path(art.copia)) as con:
         if "moz_cookies" not in lector.tablas(con):
@@ -91,4 +91,34 @@ def cookies(art: Artefacto, datos: Datos) -> None:
                 fila.get("path") or "/",
                 bool(fila.get("isSecure")),
                 bool(fila.get("isHttpOnly")),
+                str(fila.get("value") or ""),
+                "Texto" if fila.get("value") else "Vacío",
             )
+
+
+def autocompletado(art: Artefacto, datos: Datos) -> None:
+    columnas = ("fieldname", "value", "timesUsed", "firstUsed", "lastUsed")
+    with lector.abrir(Path(art.copia)) as con:
+        if "moz_formhistory" not in lector.tablas(con):
+            return
+        for fila in lector.filas(con, "moz_formhistory", columnas):
+            primera = fechas.unix(fila.get("firstUsed"))
+            ultima = fechas.unix(fila.get("lastUsed")) or primera
+            datos.formulario(
+                art, primera, ultima, fila.get("fieldname") or "", str(fila.get("value") or ""),
+                fechas.entero(fila.get("timesUsed")),
+            )
+
+
+def extensiones(art: Artefacto, datos: Datos) -> None:
+    contenido = json.loads(Path(art.copia).read_bytes().decode("utf-8", "replace"))
+    for ficha in contenido.get("addons") or []:
+        if not isinstance(ficha, dict) or ficha.get("type") != "extension":
+            continue
+        if str(ficha.get("location") or "").startswith("app-"):
+            continue
+        nombre = (ficha.get("defaultLocale") or {}).get("name") or ficha.get("id") or ""
+        datos.extension(
+            art, str(nombre), str(ficha.get("id") or ""), str(ficha.get("version") or ""),
+            fechas.unix(ficha.get("installDate")), "Activa" if ficha.get("active") else "Desactivada",
+        )

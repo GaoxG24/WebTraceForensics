@@ -23,10 +23,24 @@ SITIOS = ["Sitio", "Visitas", "URLs", "Búsquedas", "Descargas", "Cookies", "Pri
 RELACION = ["Tipo", "Veces", "Fecha", "Detalle"]
 LISTAS = (
     ("Cronología", ["Fecha", "Tipo", "Navegador", "Sitio", "Motor", "Resumen", "Detalle"]),
-    ("Historial", ["Fecha", "Navegador", "Usuario", "Sitio", "Título", "URL", "Visitas", "Transición"]),
-    ("Búsquedas", ["Fecha", "Navegador", "Perfil", "Motor", "Consulta", "URL"]),
-    ("Descargas", ["Fecha", "Navegador", "Archivo", "Sitio", "Bytes", "Estado", "Abierta", "Aviso del navegador", "URL", "Destino"]),
-    ("Cookies", ["Host", "Nombre", "Categoría", "Navegador", "Secure", "HttpOnly", "Último acceso"]),
+    ("Historial", ["Fecha", "Navegador", "Usuario", "Sitio", "Título", "URL", "Visitas", "Transición", "Condición"]),
+    ("Búsquedas", ["Fecha", "Navegador", "Perfil", "Motor", "Consulta", "URL", "Condición"]),
+    (
+        "Descargas",
+        [
+            "Fecha", "Navegador", "Archivo", "Sitio", "Bytes", "Estado", "Abierta", "Aviso del navegador", "URL",
+            "Destino", "Condición",
+        ],
+    ),
+    (
+        "Cookies",
+        [
+            "Host", "Nombre", "Valor", "Almacenamiento", "Categoría", "Navegador", "Secure", "HttpOnly",
+            "Último acceso", "Condición",
+        ],
+    ),
+    ("Autocompletado", ["Última vez", "Navegador", "Perfil", "Campo", "Valor", "Veces", "Condición"]),
+    ("Extensiones", ["Nombre", "Identificador", "Versión", "Instalada", "Estado", "Navegador", "Perfil", "Condición"]),
 )
 ARTEFACTOS = ["Navegador", "Usuario", "Perfil", "Artefacto", "Inodo", "Bytes", "Ruta en la imagen", "SHA-256"]
 
@@ -131,8 +145,8 @@ class EtapaAnalisis(QWidget):
         piezas.llenar(
             self.artefactos,
             [
-                [a.navegador, a.usuario, a.perfil, a.tipo, a.inodo, a.tamano, a.origen, h.sha256]
-                for a, h in zip(ev.artefactos, res.hashes[1:])
+                [a.navegador, a.usuario, a.perfil, a.tipo, a.inodo, a.tamano, a.origen, a.sha256]
+                for a in ev.artefactos
             ],
         )
         self.filtros.preparar(res)
@@ -165,17 +179,31 @@ class EtapaAnalisis(QWidget):
         grupos = (
             [[e.fecha, e.tipo, e.navegador, e.dominio, e.motor, e.resumen, e.detalle] for e in res.cronologia],
             [
-                [v.fecha, v.navegador, v.usuario, v.dominio, v.titulo, v.url, v.veces, v.transicion]
+                [v.fecha, v.navegador, v.usuario, v.dominio, v.titulo, v.url, v.veces, v.transicion, v.condicion]
                 for v in res.visitas
             ],
-            [[b.fecha, b.navegador, b.perfil, b.motor, b.consulta, b.url] for b in res.busquedas],
+            [[b.fecha, b.navegador, b.perfil, b.motor, b.consulta, b.url, b.condicion] for b in res.busquedas],
             [
-                [d.fecha, d.navegador, d.archivo, d.dominio, d.tamano, d.estado, d.abierta, d.aviso, d.url, d.destino]
+                [
+                    d.fecha, d.navegador, d.archivo, d.dominio, d.tamano, d.estado, d.abierta, d.aviso, d.url,
+                    d.destino, d.condicion,
+                ]
                 for d in res.descargas
             ],
             [
-                [c.host, c.nombre, c.categoria, c.navegador, si(c.segura), si(c.httponly), c.acceso]
+                [
+                    c.host, c.nombre, c.valor, c.almacenamiento, c.categoria, c.navegador, si(c.segura),
+                    si(c.httponly), c.acceso, c.condicion,
+                ]
                 for c in res.cookies
+            ],
+            [
+                [a.ultima, a.navegador, a.perfil, a.campo, a.valor, a.veces, a.condicion]
+                for a in res.autocompletado
+            ],
+            [
+                [e.nombre, e.id, e.version, e.instalada, e.activa, e.navegador, e.perfil, e.condicion]
+                for e in res.extensiones
             ],
         )
         recortado = False

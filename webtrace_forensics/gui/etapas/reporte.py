@@ -37,9 +37,10 @@ class Lienzo(FigureCanvasQTAgg):
 
 
 class EtapaReporte(QWidget):
-    def __init__(self, estado: Callable[[str], None]) -> None:
+    def __init__(self, estado: Callable[[str], None], anotar: Callable[[str], None]) -> None:
         super().__init__()
         self.estado = estado
+        self.anotar = anotar
         self.resultado: Resultado | None = None
         raiz = QVBoxLayout(self)
 
@@ -103,6 +104,7 @@ class EtapaReporte(QWidget):
             return
         QApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
         try:
+            self.anotar(f"Generación del informe PDF: {Path(ruta).name}.")
             imagen.proteger(Path(ruta), self.resultado.evidencia.ruta)
             pdf.exportar(self.preparar(), Path(ruta))
         except Exception as error:

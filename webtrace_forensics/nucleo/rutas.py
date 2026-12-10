@@ -9,6 +9,12 @@ OBJETIVOS = {
     "cookies": "Cookies",
     "places.sqlite": "Historial (Firefox)",
     "cookies.sqlite": "Cookies (Firefox)",
+    "web data": "Autocompletado",
+    "formhistory.sqlite": "Autocompletado (Firefox)",
+    "preferences": "Preferencias (extensiones)",
+    "secure preferences": "Preferencias seguras (extensiones)",
+    "extensions.json": "Extensiones (Firefox)",
+    "history.db": "Historial (Safari)",
 }
 ANEXOS = ("-wal", "-journal")
 NAVEGADORES = (
@@ -19,6 +25,7 @@ NAVEGADORES = (
     ("Brave", {"brave", "brave-browser", "bravesoftware", "com.brave.browser"}),
     ("Opera", {"opera", "opera software", "opera stable", "opera gx stable", "com.opera.browser"}),
     ("Vivaldi", {"vivaldi"}),
+    ("Safari", {"safari"}),
     ("Mozilla Firefox", {"firefox", "mozilla", ".mozilla", "org.mozilla.firefox"}),
     ("Google Chrome", {"chrome", "chrome beta", "google-chrome", "chromium", "com.android.chrome"}),
 )
@@ -60,9 +67,8 @@ def perfil(ruta: str) -> str:
 
 def usuario(ruta: str) -> str:
     segmentos = partes(ruta)
-    for indice, segmento in enumerate(segmentos[:-1]):
-        if segmento.lower() in ("users", "home") and segmentos[indice + 1].lower() not in AJENOS:
-            return segmentos[indice + 1]
+    if len(segmentos) > 2 and segmentos[0].lower() in ("users", "home") and segmentos[1].lower() not in AJENOS:
+        return segmentos[1]
     return ""
 
 

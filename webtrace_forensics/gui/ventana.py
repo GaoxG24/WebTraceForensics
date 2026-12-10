@@ -24,8 +24,9 @@ from webtrace_forensics.gui.hilo import Hilo
 from webtrace_forensics.gui.linea import Linea
 from webtrace_forensics.gui.nav import Nav
 from webtrace_forensics.informe.plantilla import LOGO
-from webtrace_forensics.modelos import Caso, Hash, Resultado
+from webtrace_forensics.modelos import Caso, Hash, Resultado, ahora
 from webtrace_forensics.nucleo import flujo
+from webtrace_forensics.nucleo import huellas as sumas
 
 ESTILO = Path(__file__).parent / "qss" / "claro.qss"
 PASOS = ("Datos del caso", "Imagen forense", "Integridad", "Análisis web", "Árbol de navegación", "Informe")
@@ -50,13 +51,14 @@ class Ventana(QMainWindow):
         self.hilo: Hilo | None = None
         self.destino: Callable | None = None
         self.regreso = CASO
+        self.auditoria: list[tuple[str, str]] = []
 
         self.datos = EtapaCaso()
         self.evidencia = EtapaEvidencia(self.cambiar)
         self.huellas = EtapaHuellas()
         self.analisis = EtapaAnalisis()
-        self.arbol = EtapaArbol(self.informar)
-        self.reporte = EtapaReporte(self.informar)
+        self.arbol = EtapaArbol(self.informar, self.anotar)
+        self.reporte = EtapaReporte(self.informar, self.anotar)
         self.armar()
         self.paso(CASO)
 
@@ -80,6 +82,9 @@ class Ventana(QMainWindow):
     def informar(self, texto: str) -> None:
         self.navs[self.actual].mensaje.setText(texto)
 
+    def anotar(self, texto: str) -> None:
+        self.auditoria.append((ahora(), texto))
+
     def paso(self, indice: int) -> None:
         self.actual = indice
         self.paginas.setCurrentIndex(indice)
@@ -92,6 +97,9 @@ class Ventana(QMainWindow):
             return False
         if self.resultado:
             self.resultado.caso = datos
+        if datos != self.caso:
+            accion = "Datos del caso actualizados" if self.caso else "Caso registrado"
+            self.anotar(f"{accion}: {datos.numero} - {datos.nombre}; investigador: {datos.investigador}.")
         self.caso = datos
         self.evidencia.fijar(datos.tipo)
         if self.ruta and self.ruta.suffix.lower() != datos.tipo:
@@ -110,6 +118,8 @@ class Ventana(QMainWindow):
         self.tope = min(self.tope, tope)
 
     def cambiar(self) -> None:
+        if self.huella or self.resultado:
+            self.anotar("Se eligió otra imagen: se descartaron las huellas y el análisis anteriores.")
         self.huella = None
         self.huellas.limpiar()
         self.descartar(IMAGEN)
@@ -145,14 +155,30 @@ class Ventana(QMainWindow):
         if self.huella:
             self.paso(HUELLAS)
         else:
+            self.anotar(f"Imagen seleccionada: {ruta.name} ({ruta.stat().st_size:,} bytes).")
             self.lanzar(HUELLAS, IMAGEN, flujo.resguardar, (ruta,), self.resguardado)
 
     def analizar(self) -> None:
         if self.resultado:
             self.paso(ANALISIS)
-        else:
-            argumentos = (self.caso, self.ruta, self.huella)
-            self.lanzar(ANALISIS, HUELLAS, flujo.analizar, argumentos, self.analizado)
+            return
+        declarado = self.huellas.texto()
+        if declarado and not sumas.valido(declarado):
+            self.informar("El hash de adquisición debe tener 32, 40 o 64 caracteres hexadecimales.")
+            return
+        sumas.comparar(self.huella, declarado)
+        self.huellas.resultado.setText(self.huella.coincidencia)
+        if declarado:
+            self.anotar(f"Hash de adquisición indicado: {declarado}. {self.huella.coincidencia}.")
+            if self.huella.coincidencia.startswith("No coincide") and QMessageBox.question(
+                self, "Hash de adquisición",
+                "El hash indicado no coincide con el calculado para la imagen. ¿Desea continuar con el análisis?",
+            ) != QMessageBox.StandardButton.Yes:
+                return
+        self.huellas.bloquear(True)
+        self.anotar("Análisis iniciado.")
+        argumentos = (self.caso, self.ruta, self.huella)
+        self.lanzar(ANALISIS, HUELLAS, flujo.analizar, argumentos, self.analizado)
 
     def lanzar(
         self, indice: int, regreso: int, tarea: Callable, argumentos: tuple, destino: Callable
@@ -183,6 +209,8 @@ class Ventana(QMainWindow):
 
     def fallar(self, texto: str) -> None:
         self.liberar()
+        self.huellas.bloquear(False)
+        self.anotar(f"Error: {texto}")
         self.tope = self.regreso
         self.paso(self.regreso)
         self.informar(f"Error: {texto}")
@@ -190,12 +218,21 @@ class Ventana(QMainWindow):
 
     def resguardado(self, huella: Hash) -> None:
         self.huella = huella
+        self.anotar(f"Huellas de la imagen calculadas. SHA-256: {huella.sha256}.")
+        if huella.declarado:
+            self.anotar(f"El E01 contiene su hash de adquisición: {huella.declarado}. {huella.coincidencia}.")
         self.huellas.mostrar(huella)
         self.paso(HUELLAS)
         self.informar("Huellas calculadas. Continúe para analizar la imagen.")
 
     def analizado(self, res: Resultado) -> None:
         self.resultado = res
+        res.auditoria = self.auditoria
+        self.anotar(
+            f"Análisis completado: {len(res.evidencia.artefactos)} artefacto(s), {len(res.visitas)} visitas, "
+            f"{len(res.busquedas)} búsquedas, {len(res.descargas)} descargas, {len(res.cookies)} cookies. "
+            f"Integridad de la imagen: {res.hashes[0].estado}."
+        )
         self.huellas.mostrar(res.hashes[0])
         self.analisis.mostrar(res)
         self.arbol.mostrar(res)

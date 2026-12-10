@@ -45,7 +45,10 @@ def registro(copia: Path) -> str:
         hive = RegistryHive(str(copia))
         actual = int(hive.get_key(r"\Select").get_value("Current") or 1)
         clave = hive.get_key(rf"\ControlSet{actual:03d}\Control\TimeZoneInformation")
-        return str(clave.get_value("TimeZoneKeyName") or "").split("\x00")[0].strip()[:80]
+        valor = clave.get_value("TimeZoneKeyName") or ""
+        if isinstance(valor, bytes):
+            valor = valor.decode("utf-16-le", "ignore")
+        return str(valor).split("\x00")[0].strip()[:80]
     except Exception:
         return ""
 

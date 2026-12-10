@@ -6,9 +6,9 @@ from pathlib import Path
 import pytsk3
 
 from webtrace_forensics.modelos import Artefacto, Evidencia, Hash
-from webtrace_forensics.nucleo import huellas, rutas, zona
+from webtrace_forensics.nucleo import ewf, huellas, rutas, zona
 
-EXTENSIONES = (".dd", ".raw", ".img", ".001", ".bin")
+EXTENSIONES = (".dd", ".raw", ".img", ".001", ".bin", ".e01")
 LIMITE = 2 * 1024**3
 BLOQUE = 1024 * 1024
 FORMATOS = ("NTFS", "FAT12", "FAT16", "FAT32", "EXFAT", "EXT2", "EXT3", "EXT4", "HFS", "ISO9660")
@@ -74,12 +74,14 @@ def extraer(entrada: pytsk3.File, destino: Path) -> int:
 def admitir(origen: Path) -> None:
     if not origen.is_file():
         raise RuntimeError("El archivo de imagen no existe.")
-    if origen.suffix.lower() in (".e01", ".ex01"):
-        raise RuntimeError("El formato E01 no está soportado. Exporte la imagen en formato .dd (raw).")
+    if origen.suffix.lower() == ".ex01":
+        raise RuntimeError("El formato Ex01 no está soportado. Use una imagen E01 o .dd (raw).")
     if origen.suffix.lower() not in EXTENSIONES:
         raise RuntimeError(f"Formato no admitido. Use una imagen {', '.join(EXTENSIONES)}.")
     if not origen.stat().st_size:
         raise RuntimeError("El archivo de imagen está vacío.")
+    if ewf.es(origen):
+        ewf.validar(origen)
 
 
 def proteger(destino: Path, origen: str | Path) -> None:
@@ -90,16 +92,27 @@ def proteger(destino: Path, origen: str | Path) -> None:
 def recuperar(origen: Path, art: Artefacto, destino: Path) -> Hash:
     admitir(origen)
     proteger(destino, origen)
-    disco = pytsk3.FS_Info(pytsk3.Img_Info(str(origen)), offset=art.particion)
-    extraer(disco.open_meta(inode=int(art.inodo)), destino)
+    lector = ewf.abrir(origen)
+    try:
+        disco = pytsk3.FS_Info(lector, offset=art.particion)
+        extraer(disco.open_meta(inode=int(art.inodo)), destino)
+    finally:
+        lector.close()
     return huellas.calcular(destino, "Exportado")
 
 
 def leer(origen: Path, destino: Path) -> tuple[Evidencia, list[Hash]]:
     admitir(origen)
+    imagen = ewf.abrir(origen)
+    try:
+        return explorar(origen, destino, imagen)
+    finally:
+        imagen.close()
+
+
+def explorar(origen: Path, destino: Path, imagen: pytsk3.Img_Info) -> tuple[Evidencia, list[Hash]]:
     hashes: list[Hash] = []
     evidencia = Evidencia(nombre=origen.name, ruta=str(origen.resolve()), tamano=origen.stat().st_size)
-    imagen = pytsk3.Img_Info(str(origen))
     sistemas: list[str] = []
     mapa: list[str] = []
     todas: list[str] = []
@@ -157,6 +170,7 @@ def leer(origen: Path, destino: Path) -> tuple[Evidencia, list[Hash]]:
                     inodo=inodo,
                     tamano=tamano,
                     particion=inicio,
+                    sha256=hashes[-1].sha256,
                 )
             )
 

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "webtrace-forensics"
-version = "2.0.0"
+version = "2.1.0"
 description = "Herramienta especializada de análisis forense digital enfocada en historial de navegación web (Ciberinformática - UTP FISC)."
 requires-python = ">=3.11,<3.14"
 readme = "README.md"
@@ -19,6 +19,7 @@ dependencies = [
     "reportlab>=4.2",
     "pyhindsight>=20260000",
     "pytsk3>=20260520",
+    "libewf-python>=20260924",
     "tzdata>=2024.1",
     "regipy>=6.5",
     "tzlocal>=5.4",

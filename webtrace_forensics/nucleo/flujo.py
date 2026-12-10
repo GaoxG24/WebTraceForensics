@@ -12,7 +12,7 @@ from webtrace_forensics import __version__
 from webtrace_forensics.analisis import conclusiones, cronologia, extraer
 from webtrace_forensics.informe import graficos
 from webtrace_forensics.modelos import Caso, Hash, Resultado
-from webtrace_forensics.nucleo import huellas, imagen, zona
+from webtrace_forensics.nucleo import ewf, huellas, imagen, zona
 
 Avance = Callable[[int, str], None]
 
@@ -24,13 +24,19 @@ def instalada(paquete: str) -> str:
         return "N/D"
 
 
-def herramientas(hindsight: bool, registro: bool) -> list[tuple[str, str, str]]:
+def herramientas(hindsight: bool, registro: bool, e01: bool) -> list[tuple[str, str, str]]:
     lista = [
         ("WebTraceForensics", __version__, "Extracción, correlación, cronología e informe"),
         ("Python", python_version(), "Lenguaje de ejecución"),
         ("The Sleuth Kit (pytsk3)", instalada("pytsk3"), "Lectura de la imagen forense"),
         ("SQLite", sqlite3.sqlite_version, "Lectura de las bases de datos de los navegadores"),
+        (
+            "Recuperación en espacio libre", __version__,
+            "Tallado de registros eliminados en las bases SQLite y en sus archivos WAL y journal",
+        ),
     ]
+    if e01:
+        lista.append(("libewf (pyewf)", instalada("libewf-python"), "Lectura de imágenes en formato E01"))
     if registro:
         lista += [
             ("regipy", instalada("regipy"), "Lectura de la zona horaria en el registro de Windows"),
@@ -47,7 +53,11 @@ def herramientas(hindsight: bool, registro: bool) -> list[tuple[str, str, str]]:
 def resguardar(origen: Path, avance: Avance) -> Hash:
     imagen.admitir(origen)
     mensaje = "Calculando MD5, SHA-1 y SHA-256 de la imagen..."
-    return huellas.calcular(origen.resolve(), "Imagen original", avance=lambda p: avance(p, mensaje))
+    nota = "Contenido del disco almacenado en el E01" if ewf.es(origen) else ""
+    huella = huellas.calcular(origen.resolve(), "Imagen original", nota, avance=lambda p: avance(p, mensaje))
+    if ewf.es(origen) and (guardado := ewf.almacenado(origen)):
+        huellas.comparar(huella, guardado)
+    return huella
 
 
 def analizar(caso: Caso, origen: Path, huella: Hash, avance: Avance) -> Resultado:
@@ -71,9 +81,11 @@ def analizar(caso: Caso, origen: Path, huella: Hash, avance: Avance) -> Resultad
         busquedas=datos.busquedas,
         descargas=datos.descargas,
         cookies=datos.cookies,
+        autocompletado=datos.autocompletado,
+        extensiones=datos.extensiones,
         cronologia=eventos,
         resumen=resumen,
-        herramientas=herramientas(datos.hindsight, evidencia.zona_fuente == zona.REGISTRO),
+        herramientas=herramientas(datos.hindsight, evidencia.zona_fuente == zona.REGISTRO, ewf.es(origen)),
         conclusiones=conclusiones.concluir(datos, resumen, evidencia.zona_texto),
     )
     avance(95, "Generando gráficos...")
