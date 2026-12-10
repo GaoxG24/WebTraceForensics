@@ -73,7 +73,7 @@ Con esa imagen se obtienen 83 visitas a 10 sitios, 9 búsquedas, 4 descargas y 1
 - Sistemas de archivos: NTFS, FAT12/16/32, exFAT, ext2/3/4, HFS e ISO9660.
 - Navegadores: Chrome, Edge, Brave, Opera y Vivaldi (Chromium) y Firefox. Lee historial y cookies.
 - Un archivo extraído no puede pasar de 2 GiB.
-- La herramienta muestra lo que hay en la imagen y no emite juicios sobre las personas. Es una herramienta académica de apoyo: los hallazgos deben contrastarse con otra herramienta forense, como Autopsy, antes de usarse como prueba.
+- La herramienta muestra lo que hay en la imagen y no emite juicios sobre las personas. 
 - La zona horaria se detecta de la propia imagen (registro de Windows `SYSTEM`, o `/etc/timezone` y `/etc/localtime` en Linux y macOS). Si no se encuentra, se usa UTC y el informe lo dice. Un nombre de zona de Windows no identifica un país: "SA Pacific Standard Time" sirve para Panamá, Colombia o Perú.
 
 ## Tecnologías
