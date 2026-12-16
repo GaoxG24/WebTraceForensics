@@ -15,7 +15,9 @@ OBJETIVOS = {
     "secure preferences": "Preferencias seguras (extensiones)",
     "extensions.json": "Extensiones (Firefox)",
     "history.db": "Historial (Safari)",
+    "webcachev01.dat": "Historial (Internet Explorer)",
 }
+COOKIES_IE = "Cookies (Internet Explorer)"
 ANEXOS = ("-wal", "-journal")
 NAVEGADORES = (
     (
@@ -36,8 +38,16 @@ def partes(ruta: str) -> list[str]:
     return [parte for parte in str(ruta).replace("\\", "/").split("/") if parte]
 
 
-def tipo(nombre: str) -> str | None:
-    bajo = nombre.lower()
+def cookie_ie(ruta: str) -> bool:
+    segmentos = [parte.lower() for parte in partes(ruta)]
+    carpeta = "/".join(segmentos[:-1])
+    return bool(segmentos) and segmentos[-1].endswith(".txt") and "microsoft/windows/cookies" in carpeta
+
+
+def tipo(ruta: str) -> str | None:
+    if cookie_ie(ruta):
+        return COOKIES_IE
+    bajo = partes(ruta)[-1].lower()
     for anexo in ANEXOS:
         if bajo.endswith(anexo) and bajo[: -len(anexo)] in OBJETIVOS:
             return f"{OBJETIVOS[bajo[: -len(anexo)]]} ({anexo[1:].upper()})"
@@ -46,6 +56,8 @@ def tipo(nombre: str) -> str | None:
 
 def navegador(ruta: str) -> str:
     segmentos = {p.lower() for p in partes(ruta)}
+    if cookie_ie(ruta) or "webcachev01.dat" in segmentos:
+        return "Internet Explorer"
     for nombre, claves in NAVEGADORES:
         if segmentos & claves:
             return nombre
@@ -56,6 +68,10 @@ def navegador(ruta: str) -> str:
 def perfil(ruta: str) -> str:
     segmentos = partes(ruta)
     for indice, segmento in enumerate(segmentos[:-1]):
+        if segmento.lower() == "snapshots" and indice + 2 < len(segmentos):
+            numero = segmentos[indice + 1]
+            if re.fullmatch(r"\d+(\.\d+)+", numero):
+                return f"{perfil('/'.join(segmentos[indice + 2:]))} (Snapshot {numero})"
         if re.fullmatch(r"default|profile \d+|guest profile", segmento, re.IGNORECASE):
             return segmento
         if segmento.lower() == "profiles" and indice + 2 < len(segmentos):

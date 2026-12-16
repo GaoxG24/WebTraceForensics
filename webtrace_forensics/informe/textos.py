@@ -7,11 +7,14 @@ OBJETO = (
 
 ALCANCE = (
     "Se analizan el historial, las búsquedas, las descargas, las cookies, el autocompletado de formularios y las "
-    "extensiones de los navegadores basados en Chromium, de Firefox y de Safari presentes en la imagen.",
+    "extensiones de los navegadores basados en Chromium, de Firefox y de Safari presentes en la imagen. De "
+    "Internet Explorer se leen el historial y las descargas (WebCacheV01.dat) y las cookies; no se lee el "
+    "formato antiguo index.dat.",
     "Los valores de las cookies se muestran tal como están almacenados. Los valores cifrados se muestran en "
     "hexadecimal y no se descifran. No se descifran contraseñas.",
     "Los registros eliminados se buscan en el espacio libre de las bases SQLite, en sus archivos WAL y journal y "
-    "en los archivos eliminados cuyo sistema de archivos aún conserva la entrada. Un registro recuperado del "
+    "en los archivos eliminados cuyo sistema de archivos aún conserva la entrada. También se señalan las "
+    "descargas cuyo archivo ya no está en su carpeta. Un registro recuperado del "
     "espacio libre es parcial: conserva la URL, el título y la última visita, y se marca como recuperado.",
     "Un registro de navegación acredita la actividad de un perfil del navegador; por sí solo no identifica a la "
     "persona que la realizó.",
@@ -29,7 +32,8 @@ METODOLOGIA = (
     ),
     (
         "Análisis",
-        "Lectura de las bases SQLite de Chromium, Firefox y Safari, incluidos sus archivos WAL y journal, "
+        "Lectura de las bases SQLite de Chromium, Firefox y Safari, incluidos sus archivos WAL y journal, y de "
+        "la base ESE y las cookies de Internet Explorer, "
         "recuperación de registros eliminados y contraste del historial de Chromium con pyhindsight.",
     ),
     (

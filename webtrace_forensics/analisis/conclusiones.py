@@ -3,7 +3,7 @@ from __future__ import annotations
 from collections import Counter
 
 from webtrace_forensics.analisis.datos import Datos
-from webtrace_forensics.modelos import BORRADO, RECUPERADO, Resumen, Seccion
+from webtrace_forensics.modelos import AUSENTE, BORRADO, RECUPERADO, Resumen, Seccion
 
 PRINCIPALES = 10
 NOMBRES = 3
@@ -113,6 +113,14 @@ def eliminados(datos: Datos) -> list[Seccion]:
             (
                 f"{cuenta(borrados, 'registro proviene', 'registros provienen')} de archivos de navegador "
                 "eliminados del sistema de archivos que aún se podían leer.",
+            )
+        )
+    for descarga in [d for d in datos.descargas if d.condicion == AUSENTE]:
+        lineas.append(
+            (
+                "El archivo descargado ", descarga.archivo,
+                f" ({descarga.fecha}, desde {descarga.dominio or 'un origen desconocido'}) ya no está en "
+                "su carpeta: fue eliminado o movido.",
             )
         )
     return [Seccion("Registros eliminados o recuperados", lineas)] if lineas else []

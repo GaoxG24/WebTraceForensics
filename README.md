@@ -5,7 +5,7 @@ Herramienta de análisis forense del historial de navegación web, con interfaz 
 Proyecto semestral 2026 de Ciberinformática, Universidad Tecnológica de Panamá (UTP, FISC), tema 4: Análisis de Historial de Navegación Web.
 
 - Integrantes: Alan Pino y Gabriel Ortega.
-- Versión actual: **2.1.0** ([registro de cambios](CHANGELOG.md)).
+- Versión actual: **2.2.0** ([registro de cambios](CHANGELOG.md)).
 - Licencia: [MIT](LICENSE).
 - Video de demostración: https://drive.google.com/file/d/1IBM0hKUfdGwj-BF-khWENiihdJXb-hma/view?usp=drive_link
 
@@ -19,9 +19,9 @@ WebTraceForensics hace ese recorrido en seis etapas guiadas y termina con un inf
 
 - Leer imágenes **raw** (`.dd`, `.raw`, `.img`, `.001`, `.bin`) y **E01** (EnCase y FTK Imager, con uno o varios segmentos), en solo lectura.
 - Calcular MD5, SHA-1 y SHA-256 de la imagen antes y después del análisis, y compararlos con el hash de adquisición (el que indica el investigador o el que guarda el propio E01).
-- Extraer el historial, las búsquedas, las descargas, las cookies, el autocompletado de formularios y las extensiones de Chrome, Edge, Brave, Opera, Vivaldi y Firefox, y el historial de Safari.
+- Extraer el historial, las búsquedas, las descargas, las cookies, el autocompletado de formularios y las extensiones de Chrome, Edge, Brave, Opera, Vivaldi y Firefox, el historial de Safari, y el historial, las descargas y las cookies de Internet Explorer.
 - Mostrar las **cookies con su valor tal como está almacenado**: en texto, o en hexadecimal si el navegador las cifró (no se descifran).
-- **Recuperar lo eliminado**: archivos de navegador borrados del sistema de archivos y registros borrados dentro de las bases de datos (espacio libre, WAL y journal). Cada registro indica si está Presente, es un Archivo eliminado o fue Recuperado del espacio libre.
+- **Recuperar lo eliminado**: archivos de navegador borrados del sistema de archivos y registros borrados dentro de las bases de datos (espacio libre, WAL y journal). Cada registro indica si está Presente, es un Archivo eliminado o fue Recuperado del espacio libre. También señala las descargas cuyo archivo ya no está en su carpeta.
 - Detectar la zona horaria de la propia imagen y mostrar todas las fechas en ella.
 - Guardar un **registro de auditoría** con hora UTC de cada acción del investigador.
 - Generar un informe PDF con gráficas, conclusiones y anexos.
@@ -39,7 +39,7 @@ WebTraceForensics hace ese recorrido en seis etapas guiadas y termina con un inf
 
 ## Capturas
 
-Caso de ejemplo `CASO-2026-014`: análisis de un disco NTFS de 20 GB con Windows 7 y Chrome (imagen pública del NIST, ver [Evidencia y caso de ejemplo](#evidencia-y-caso-de-ejemplo)).
+Caso de ejemplo `CASO-2026-014`: análisis de un disco NTFS de 20 GB con Windows 7, Chrome e Internet Explorer (imagen pública del NIST, ver [Evidencia y caso de ejemplo](#evidencia-y-caso-de-ejemplo)).
 
 | | |
 |---|---|
@@ -55,9 +55,17 @@ Con una imagen E01 que contiene registros borrados:
 
 Más capturas, incluidas las páginas del PDF, en [docs/capturas](docs/capturas).
 
+## Contraste con Autopsy
+
+Sobre la misma imagen, los dos programas dan las mismas 145 visitas y 246 cookies de Chrome, y 271 frente a 272 visitas de Internet Explorer. Los dos muestran que se borraron los instaladores de Eraser y CCleaner. La comparación completa, con las diferencias explicadas, está en [docs/CORRELACION.md](docs/CORRELACION.md).
+
+| Autopsy | WebTraceForensics |
+|---|---|
+| ![Descargas borradas en Autopsy](docs/capturas/28_autopsy_descargas_borradas.png) | ![Descargas en WebTraceForensics](docs/capturas/07_analisis_descargas.png) |
+
 ## Instalación rápida (Windows)
 
-1. Descargue `WebTraceForensics-Setup-2.1.0.exe` desde [Releases](https://github.com/GaoxG24/WebTraceForensics/releases/latest).
+1. Descargue `WebTraceForensics-Setup-2.2.0.exe` desde [Releases](https://github.com/GaoxG24/WebTraceForensics/releases/latest).
 2. Ábralo y siga el asistente. Se instala solo para su usuario, sin permisos de administrador.
 3. Abra WebTraceForensics desde el menú Inicio o el escritorio.
 
@@ -69,13 +77,14 @@ Para ejecutarlo desde el código, vea el [manual de instalación](docs/INSTALACI
 
 - [Manual de instalación](docs/INSTALACION.md)
 - [Manual de usuario](docs/USUARIO.md)
+- [Correlación con Autopsy](docs/CORRELACION.md)
 - [Registro de cambios](CHANGELOG.md)
 
 ## Evidencia y caso de ejemplo
 
 La carpeta [evidencia](evidencia) contiene:
 
-- [informe_CASO-2026-014.pdf](evidencia/informe_CASO-2026-014.pdf): el informe que genera la herramienta para el caso `CASO-2026-014`, con 84 páginas. Se hizo con la imagen **pública del NIST** "Data Leakage Case" ([CFReDS](https://cfreds-archive.nist.gov/data_leakage_case/data-leakage-case.html)): el disco de un equipo con Windows 7 y Chrome, de 20 GB. Esa imagen no está en el repositorio por su tamaño; en [evidencia/LEEME.md](evidencia/LEEME.md) están los enlaces, cómo descomprimirla y sus hashes. Resultado: 145 visitas a 24 sitios, 31 búsquedas, 2 descargas y 246 cookies de los usuarios `informant` y `admin11`.
+- [informe_CASO-2026-014.pdf](evidencia/informe_CASO-2026-014.pdf): el informe que genera la herramienta para el caso `CASO-2026-014`, con 123 páginas. Se hizo con la imagen **pública del NIST** "Data Leakage Case" ([CFReDS](https://cfreds-archive.nist.gov/data_leakage_case/data-leakage-case.html)): el disco de un equipo con Windows 7, Chrome e Internet Explorer, de 20 GB. Esa imagen no está en el repositorio por su tamaño; en [evidencia/LEEME.md](evidencia/LEEME.md) están los enlaces, cómo descomprimirla y sus hashes. Resultado: 416 visitas a 72 sitios, 55 búsquedas, 4 descargas (dos de ellas de archivos que ya no existen) y 590 cookies.
 - [imagen_navegacion.E01](evidencia/imagen_navegacion.E01): una imagen **sintética** pequeña (373 KB comprimida, 64 MiB de disco FAT16) con datos inventados, para probar la herramienta sin descargar nada. Contiene Chrome, Firefox y Safari, registros borrados, un perfil eliminado, autocompletado y extensiones. Da 315 visitas a 31 sitios, 26 búsquedas, 7 descargas, 17 cookies, 8 entradas de autocompletado y 3 extensiones; de las visitas, 14 vienen de un archivo eliminado y 8 se recuperaron del espacio libre. Su informe está en [informe_CASO-2026-015.pdf](evidencia/informe_CASO-2026-015.pdf).
 - [SHA256.txt](evidencia/SHA256.txt): los hashes para comprobar las imágenes.
 
@@ -90,7 +99,7 @@ La carpeta [evidencia](evidencia) contiene:
 
 - Formatos de imagen: `.dd`, `.raw`, `.img`, `.001`, `.bin` y `.E01` (no el formato Ex01).
 - Sistemas de archivos: NTFS, FAT12/16/32, exFAT, ext2/3/4, HFS e ISO9660.
-- Navegadores: Chrome, Edge, Brave, Opera y Vivaldi (Chromium), Firefox y Safari. No lee Internet Explorer ni Edge antiguo.
+- Navegadores: Chrome, Edge, Brave, Opera y Vivaldi (Chromium), Firefox, Safari e Internet Explorer. No lee los archivos `index.dat` antiguos.
 - La recuperación de registros eliminados es parcial y heurística: conserva dirección, título y última visita, y la fecha debe contrastarse. No reconstruye cookies ni descargas borradas.
 - Un archivo extraído no puede pasar de 2 GiB.
 - La herramienta muestra lo que hay en la imagen y no emite juicios sobre las personas. 
@@ -98,7 +107,7 @@ La carpeta [evidencia](evidencia) contiene:
 
 ## Tecnologías
 
-Python 3.11 a 3.13, PySide6 (interfaz), pytsk3 (The Sleuth Kit, lectura de imágenes), libewf-python (imágenes E01), pyhindsight (verificación del análisis de Chromium), matplotlib (gráficas), ReportLab (PDF), regipy (registro de Windows) y tzlocal/tzdata (zonas horarias). Versiones exactas en [requirements.txt](requirements.txt).
+Python 3.11 a 3.13, PySide6 (interfaz), pytsk3 (The Sleuth Kit, lectura de imágenes), libewf-python (imágenes E01), libesedb-python (Internet Explorer), pyhindsight (verificación del análisis de Chromium), matplotlib (gráficas), ReportLab (PDF), regipy (registro de Windows) y tzlocal/tzdata (zonas horarias). Versiones exactas en [requirements.txt](requirements.txt).
 
 ## Estructura del repositorio
 

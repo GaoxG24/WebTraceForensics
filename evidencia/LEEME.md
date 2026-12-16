@@ -23,6 +23,6 @@ No está en el repositorio por su tamaño. Para repetir el análisis:
 3. Descomprima solo la primera con [7-Zip](https://www.7-zip.org/): queda `cfreds_2015_data_leakage_pc.dd` (20 GB libres).
 4. En WebTraceForensics elija el tipo de evidencia `.dd` y esa imagen. Su SHA-256 debe coincidir con `SHA256.txt`.
 
-El análisis completo tarda unos tres minutos y da 145 visitas a 24 sitios, 31 búsquedas, 2 descargas y 246 cookies cifradas de los usuarios `informant` y `admin11`. Internet Explorer, que también se usó en ese equipo, no se analiza porque la herramienta no lee su formato.
+El análisis completo tarda unos cinco minutos (huellas y análisis) y da 416 visitas a 72 sitios, 55 búsquedas, 4 descargas y 590 cookies de Chrome e Internet Explorer. Las descargas de Eraser y CCleaner aparecen como "Archivo descargado ya no existe". El contraste con Autopsy está en [docs/CORRELACION.md](../docs/CORRELACION.md).
 
 El NIST publica otras imágenes del mismo caso (por ejemplo, tres medios removibles) en la misma página.

@@ -4,7 +4,7 @@ from urllib.parse import parse_qs, urlsplit
 
 MOTORES = (
     ("google.", "Google", ("q",), ""),
-    ("bing.com", "Bing", ("q",), ""),
+    ("bing.com", "Bing", ("q",), "/search"),
     ("duckduckgo.com", "DuckDuckGo", ("q",), ""),
     ("search.yahoo.com", "Yahoo", ("p",), ""),
     ("youtube.com", "YouTube", ("search_query",), "/results"),

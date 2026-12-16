@@ -1,5 +1,19 @@
 # Registro de cambios
 
+## 2.2.0 (2026-12-16)
+
+### Novedades
+
+- **Internet Explorer.** Se leen el historial y las descargas de `WebCacheV01.dat` y los archivos de cookies, con sus búsquedas.
+- **Descargas borradas.** Una descarga cuyo archivo ya no está en su carpeta se marca como "Archivo descargado ya no existe" y aparece en las conclusiones y en la sección 7.3 del informe.
+- **Contraste con Autopsy** documentado en `docs/CORRELACION.md`.
+
+### Correcciones
+
+- Los enlaces de categorías de Bing News ya no se cuentan como búsquedas.
+- En el informe, las huellas de los archivos de cookies de Internet Explorer van en una sola tabla, y las extensiones indican de qué usuario son.
+- Las copias de seguridad de Chrome (`User Data\Snapshots`) se sumaban al perfil `Default` y duplicaban visitas y descargas. Ahora los registros repetidos se omiten, lo que solo existe en una copia aparece en un perfil marcado como `Snapshot`, y el informe anota cuántos se omitieron.
+
 ## 2.1.0 (2026-12-10)
 
 ### Novedades

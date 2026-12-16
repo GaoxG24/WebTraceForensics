@@ -9,7 +9,7 @@ from pathlib import Path
 from platform import python_version
 
 from webtrace_forensics import __version__
-from webtrace_forensics.analisis import conclusiones, cronologia, extraer
+from webtrace_forensics.analisis import conclusiones, cronologia, descargados, extraer
 from webtrace_forensics.informe import graficos
 from webtrace_forensics.modelos import Caso, Hash, Resultado
 from webtrace_forensics.nucleo import ewf, huellas, imagen, zona
@@ -24,7 +24,7 @@ def instalada(paquete: str) -> str:
         return "N/D"
 
 
-def herramientas(hindsight: bool, registro: bool, e01: bool) -> list[tuple[str, str, str]]:
+def herramientas(hindsight: bool, registro: bool, e01: bool, ese: bool) -> list[tuple[str, str, str]]:
     lista = [
         ("WebTraceForensics", __version__, "Extracción, correlación, cronología e informe"),
         ("Python", python_version(), "Lenguaje de ejecución"),
@@ -35,6 +35,8 @@ def herramientas(hindsight: bool, registro: bool, e01: bool) -> list[tuple[str, 
             "Tallado de registros eliminados en las bases SQLite y en sus archivos WAL y journal",
         ),
     ]
+    if ese:
+        lista.append(("libesedb (pyesedb)", instalada("libesedb-python"), "Lectura de las bases de Internet Explorer"))
     if e01:
         lista.append(("libewf (pyewf)", instalada("libewf-python"), "Lectura de imágenes en formato E01"))
     if registro:
@@ -66,6 +68,7 @@ def analizar(caso: Caso, origen: Path, huella: Hash, avance: Avance) -> Resultad
         evidencia, extraidos = imagen.leer(origen, Path(temporal))
         avance(40, "Analizando historial, búsquedas, descargas y cookies...")
         datos = extraer.extraer(evidencia.artefactos, evidencia.zona)
+        descargados.revisar(datos.descargas, evidencia.archivos)
 
     original = replace(huella)
     huellas.revisar(original, lambda p: avance(55 + p // 4, "Verificando que la imagen no cambió..."))
@@ -85,7 +88,10 @@ def analizar(caso: Caso, origen: Path, huella: Hash, avance: Avance) -> Resultad
         extensiones=datos.extensiones,
         cronologia=eventos,
         resumen=resumen,
-        herramientas=herramientas(datos.hindsight, evidencia.zona_fuente == zona.REGISTRO, ewf.es(origen)),
+        herramientas=herramientas(
+            datos.hindsight, evidencia.zona_fuente == zona.REGISTRO, ewf.es(origen),
+            any(art.copia.lower().endswith("webcachev01.dat") for art in evidencia.artefactos),
+        ),
         conclusiones=conclusiones.concluir(datos, resumen, evidencia.zona_texto),
     )
     avance(95, "Generando gráficos...")

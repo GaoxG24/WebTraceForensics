@@ -6,6 +6,7 @@ from datetime import datetime, timezone
 PRESENTE = "Presente"
 BORRADO = "Archivo eliminado"
 RECUPERADO = "Recuperado del espacio libre"
+AUSENTE = "Archivo descargado ya no existe"
 
 
 def ahora() -> str:
@@ -69,6 +70,7 @@ class Evidencia:
     detalle: str = ""
     artefactos: list[Artefacto] = field(default_factory=list)
     bitacora: list[str] = field(default_factory=list)
+    archivos: set[str] = field(default_factory=set, repr=False)
 
 
 @dataclass

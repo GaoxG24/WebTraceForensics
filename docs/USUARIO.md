@@ -78,6 +78,7 @@ Cada visita, búsqueda, descarga, cookie y evento tiene una columna **Condición
 | Presente | El registro está en una base de datos del navegador que se puede leer. |
 | Archivo eliminado | El registro viene de un archivo del navegador que el usuario borró del sistema de archivos, pero cuyos datos seguían en el disco. |
 | Recuperado del espacio libre | El registro estaba borrado dentro de la base de datos y se encontró en su espacio libre o en sus archivos WAL o journal. Es parcial (dirección, título y última visita) y su fecha debe contrastarse. |
+| Archivo descargado ya no existe | Solo en descargas: el registro se lee, pero el archivo descargado ya no está en su carpeta (fue borrado o movido). |
 
 ![Registros eliminados y recuperados](capturas/12_registros_recuperados.png)
 
@@ -103,6 +104,8 @@ El texto bajo los filtros indica cuántos registros coinciden.
 ![Árbol](capturas/15_arbol_navegacion.png)
 
 Los registros se organizan por imagen, navegador y perfil. Cada perfil tiene los nodos Cronología, Historial, Búsquedas, Descargas, Cookies, Autocompletado, Extensiones y Archivos extraídos, con la cantidad de registros entre paréntesis. Al elegir un nodo se ven sus registros y el cuadro **Buscar** los filtra.
+
+Las copias de seguridad que Chrome guarda en `Snapshots` se analizan como un perfil aparte, por ejemplo `Default (Snapshot 158.0.8127.108)`. Los registros que ya están en el perfil principal no se repiten: ese perfil muestra solo lo que existe únicamente en la copia, además de sus archivos extraídos.
 
 - **Exportar CSV** guarda los registros mostrados.
 - **Exportar archivo original** extrae de la imagen el archivo del navegador (por ejemplo el `History` de Chrome) tal como estaba y comprueba que su SHA-256 es el mismo del análisis.
@@ -142,7 +145,7 @@ Más páginas del PDF: [portada](capturas/17_pdf_portada.png), [caso y evidencia
 
 **¿Encuentra lo que el usuario borró?** Lo que aún está en el disco: archivos de navegador eliminados y registros borrados dentro de las bases de datos. Si el navegador o el sistema ya sobrescribieron esos datos, no aparecen. Lo recuperado es parcial y heurístico.
 
-**¿Lee Internet Explorer?** No. Guarda sus datos en otro formato que la herramienta no lee.
+**¿Lee Internet Explorer?** Sí: el historial y las descargas de `WebCacheV01.dat` y los archivos de cookies. No lee los `index.dat` de versiones antiguas.
 
 **¿Qué pasa si la imagen no tiene configuración de zona horaria?** Se usa UTC y el informe lo indica en la sección 2.
 

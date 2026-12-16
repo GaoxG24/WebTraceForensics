@@ -137,8 +137,9 @@ def explorar(origen: Path, destino: Path, imagen: pytsk3.Img_Info) -> tuple[Evid
             todas.append(ruta)
             if usuario := rutas.usuario(ruta):
                 usuarios.add(usuario)
-            nombre = rutas.partes(ruta)[-1]
-            tipo = rutas.tipo(nombre)
+            if not int(entrada.info.name.flags) & int(pytsk3.TSK_FS_NAME_FLAG_UNALLOC):
+                evidencia.archivos.add(ruta.lower())
+            tipo = rutas.tipo(ruta)
             if not tipo:
                 continue
             navegador = rutas.navegador(ruta)

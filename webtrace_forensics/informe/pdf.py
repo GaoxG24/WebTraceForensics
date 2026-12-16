@@ -26,6 +26,7 @@ from webtrace_forensics.informe.estilo import (
 )
 from webtrace_forensics.informe.plantilla import LOGO, PROGRAMA, Documento
 from webtrace_forensics.modelos import PRESENTE, Resultado
+from webtrace_forensics.nucleo import rutas
 
 SITIOS = 25
 
@@ -121,9 +122,21 @@ def integridad(res: Resultado) -> list:
         Spacer(1, 2 * mm),
     ]
     for huella in res.hashes:
+        if rutas.cookie_ie(huella.ruta):
+            continue
         filas = [("MD5", huella.md5), ("SHA-1", huella.sha1), ("SHA-256", huella.sha256)]
         titulo = f"{huella.archivo} | {huella.rol}: {huella.estado}"
         cuerpo.append(KeepTogether([ficha(filas, True, titulo), Spacer(1, 3 * mm)]))
+    if sueltas := [huella for huella in res.hashes if rutas.cookie_ie(huella.ruta)]:
+        cuerpo += [
+            *titular("Archivos de cookies de Internet Explorer", APARTADO, 35),
+            tabla(
+                ["Archivo", "MD5", "SHA-256"],
+                [[h.archivo, h.md5, h.sha256] for h in sueltas],
+                [4, 6, 11],
+                (1, 2),
+            ),
+        ]
     return cuerpo
 
 
@@ -181,7 +194,10 @@ def resultados(res: Resultado) -> list:
         *titular("6.5 Extensiones instaladas", APARTADO, 35),
         tabla(
             ["Nombre", "Versión", "Instalada", "Estado", "Navegador", "Condición"],
-            [[e.nombre, e.version, e.instalada, e.activa, e.navegador, e.condicion] for e in res.extensiones],
+            [
+                [e.nombre, e.version, e.instalada, e.activa, f"{e.navegador} ({e.usuario})", e.condicion]
+                for e in res.extensiones
+            ],
             [7, 2, 5, 3, 4, 4],
         ),
     ]
@@ -224,8 +240,8 @@ def hallazgos(res: Resultado) -> list:
         *titular("7.3 Registros eliminados o recuperados", APARTADO, 35),
         parrafo(
             "Registros que provienen de archivos eliminados del sistema de archivos o que se recuperaron del "
-            "espacio libre de las bases de datos. Un registro recuperado conserva solo parte de sus datos y su fecha "
-            "debe contrastarse."
+            "espacio libre de las bases de datos, y descargas cuyo archivo ya no está en su carpeta. Un registro "
+            "recuperado conserva solo parte de sus datos y su fecha debe contrastarse."
         ),
         tabla(
             ["Fecha", "Tipo", "Navegador", "Detalle", "Condición"],

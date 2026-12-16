@@ -6,7 +6,7 @@ Hay dos formas de usar WebTraceForensics. La primera es la recomendada.
 
 Requisitos: Windows 10 u 11 de 64 bits. No necesita instalar Python ni ninguna otra cosa.
 
-1. En [Releases](https://github.com/GaoxG24/WebTraceForensics/releases/latest) descargue `WebTraceForensics-Setup-2.1.0.exe`.
+1. En [Releases](https://github.com/GaoxG24/WebTraceForensics/releases/latest) descargue `WebTraceForensics-Setup-2.2.0.exe`.
 2. Haga doble clic en el archivo.
 3. Si Windows muestra "Windows protegió su PC", pulse **Más información** y luego **Ejecutar de todas formas**. Aparece porque el instalador no tiene firma digital de pago.
 4. Pulse **Instalar** y al terminar **Finalizar**.
@@ -51,13 +51,13 @@ Debe responder `No broken requirements found.`
 
 ### Dependencias
 
-Están en [requirements.txt](../requirements.txt) con la versión exacta con la que se probó: PySide6, matplotlib, reportlab, pyhindsight, pytsk3, libewf-python, tzdata, regipy y tzlocal. También se puede instalar el paquete con `pip install .`, que crea el comando `webtrace-forensics`.
+Están en [requirements.txt](../requirements.txt) con la versión exacta con la que se probó: PySide6, matplotlib, reportlab, pyhindsight, pytsk3, libewf-python, libesedb-python, tzdata, regipy y tzlocal. También se puede instalar el paquete con `pip install .`, que crea el comando `webtrace-forensics`.
 
 ### Problemas frecuentes
 
 | Síntoma | Solución |
 |---|---|
-| `pip` no encuentra `pytsk3`, `libewf-python` o `PySide6` | Está usando Python 3.14 u otra versión no soportada. Use 3.11 a 3.13. |
+| `pip` no encuentra `pytsk3`, `libewf-python`, `libesedb-python` o `PySide6` | Está usando Python 3.14 u otra versión no soportada. Use 3.11 a 3.13. |
 | `python` no se reconoce | Instale Python desde python.org y marque "Add python.exe to PATH". |
 | Windows bloquea el instalador | Vea el paso 3 de la opción 1. |
 
