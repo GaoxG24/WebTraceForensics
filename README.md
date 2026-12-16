@@ -7,7 +7,7 @@ Proyecto semestral 2026 de Ciberinformática, Universidad Tecnológica de Panam�
 - Integrantes: Alan Pino y Gabriel Ortega.
 - Versión actual: **2.2.0** ([registro de cambios](CHANGELOG.md)).
 - Licencia: [MIT](LICENSE).
-- Video de demostración: https://drive.google.com/file/d/1IBM0hKUfdGwj-BF-khWENiihdJXb-hma/view?usp=drive_link
+- Video de demostración: https://youtu.be/sKLH_cCpdbc
 
 ## Qué problema resuelve
 
